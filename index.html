@@ -13,69 +13,87 @@
 </head>
 <body>
   <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
-  <header class="hero">
-    <div class="container hero-inner">
-      <p class="hero-kicker mb-2">Follow the cast. Find your next watch.</p>
-      <h1 class="site-title">CastTrail</h1>
-      <p class="site-tagline">For viewers who loved a show and want to follow their favourite actors to what to watch next.</p>
-      <form id="search-form" class="hero-search row g-2" role="search" novalidate>
-        <div class="col-12 col-sm">
-          <label for="search-input" class="visually-hidden">Show title</label>
-          <input type="search" id="search-input" class="form-control form-control-lg" placeholder="Search a show, e.g. Breaking Bad" autocomplete="off" required>
+
+  <nav class="topbar" aria-label="Main">
+    <div class="container-xl topbar-inner">
+      <a class="brand" href="#top">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#f59e0b"/><circle cx="16" cy="16" r="3.2" fill="#0b1f3a"/><circle cx="16" cy="7.5" r="3" fill="#0b1f3a"/><circle cx="16" cy="24.5" r="3" fill="#0b1f3a"/><circle cx="7.5" cy="16" r="3" fill="#0b1f3a"/><circle cx="24.5" cy="16" r="3" fill="#0b1f3a"/></svg>
+        CastTrail
+      </a>
+      <ul class="nav-links list-unstyled mb-0">
+        <li><a href="#whats-on">What’s on</a></li>
+        <li><a href="#trending-actors">Trending actors</a></li>
+        <li><a href="#top-rated">Top rated</a></li>
+      </ul>
+      <a class="btn btn-sm btn-outline-light" href="https://www.tvmaze.com/api" target="_blank" rel="noopener">Data by TVmaze</a>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="container-xl">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <p class="hero-kicker mb-2">Follow the cast • Discover what to watch next</p>
+          <h1 class="site-title">CastTrail</h1>
+          <p class="site-tagline">Loved a show? Follow your favorite actors to discover what they’re starring in next.</p>
+          <form id="search-form" class="hero-search" role="search" novalidate>
+            <label for="search-input" class="visually-hidden">Show title</label>
+            <input type="search" id="search-input" class="hero-input" placeholder="Search shows… (e.g. Breaking Bad, Severance)" autocomplete="off" required>
+            <button type="submit" class="btn btn-warning hero-btn">Search</button>
+          </form>
+          <div class="popular mt-3"><span class="popular-label" id="pop-label">Popular trails:</span>
+            <span id="popular-chips" class="chips" role="group" aria-labelledby="pop-label"></span></div>
         </div>
-        <div class="col-12 col-sm-auto"><button type="submit" class="btn btn-warning btn-lg w-100">Search shows</button></div>
-      </form>
+        <div class="col-lg-5 d-none d-lg-block">
+          <ul id="hero-cards" class="hero-cards list-unstyled" aria-label="Trending now"></ul>
+        </div>
+      </div>
     </div>
   </header>
 
-  <main id="main" class="container py-4">
-    <section aria-labelledby="search-heading" class="mb-4">
-      <h2 id="search-heading" class="visually-hidden">Search results</h2>
-      <div id="search-status" class="status" role="status" aria-live="polite"></div>
-      <ul id="results" class="list-unstyled results-grid mt-2" aria-label="Search results"></ul>
-    </section>
+  <div class="container-xl py-4" id="main" tabindex="-1">
+    <div class="row g-4">
+      <main class="col-xl-9">
+        <section aria-labelledby="search-heading" class="mb-4">
+          <h2 id="search-heading" class="visually-hidden">Search results</h2>
+          <div id="search-status" class="status" role="status" aria-live="polite"></div>
+          <ul id="results" class="list-unstyled results-grid mt-2" aria-label="Search results"></ul>
+        </section>
 
-    <section aria-labelledby="discover-heading" class="mb-5">
-      <h2 id="discover-heading" class="h3">What’s on</h2>
-      <p class="text-body-secondary">Pick a day and pick any show to jump to its cast.</p>
-      <div class="row g-2 align-items-end mb-3">
-        <div class="col-auto">
-          <label for="date-input" class="form-label">Date</label>
-          <input type="date" id="date-input" class="form-control">
-        </div>
-        <div class="col-auto">
-          <label for="country-select" class="form-label">Country</label>
-          <select id="country-select" class="form-select">
-            <option value="US">United States</option><option value="GB">United Kingdom</option>
-            <option value="CA">Canada</option><option value="AU">Australia</option>
-          </select>
-        </div>
-        <div class="col-auto btn-group" role="group" aria-label="Change day">
-          <button type="button" id="day-prev" class="btn btn-outline-primary">← Previous day</button>
-          <button type="button" id="day-today" class="btn btn-outline-primary">Today</button>
-          <button type="button" id="day-next" class="btn btn-outline-primary">Next day →</button>
-        </div>
-      </div>
-      <div class="mb-3">
-        <span id="chip-label" class="form-label d-block mb-1">Filter by genre</span>
-        <div id="genre-chips" class="chips" role="group" aria-labelledby="chip-label"></div>
-      </div>
+        <section aria-labelledby="discover-heading" class="mb-5" id="whats-on">
+          <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+            <div>
+              <h2 id="discover-heading" class="h2 mb-1">What’s on</h2>
+              <p class="text-body-secondary mb-0">Pick a day and select any show to jump straight to its cast.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <div id="day-pills" class="day-pills" role="group" aria-label="Choose a day"></div>
+              <div><label for="country-select" class="visually-hidden">Country</label>
+                <select id="country-select" class="form-select form-select-sm">
+                  <option value="US">United States</option><option value="GB">United Kingdom</option>
+                  <option value="CA">Canada</option><option value="AU">Australia</option>
+                </select></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <span id="chip-label" class="form-label d-block mb-1">Filter by genre</span>
+            <div id="genre-chips" class="chips" role="group" aria-labelledby="chip-label"></div>
+          </div>
+          <div class="rail" data-rail="tv">
+            <div class="rail-head"><h3 class="h5 mb-0" id="tv-heading">On TV</h3>
+              <div class="rail-btns"><button type="button" class="btn btn-sm btn-primary" data-dir="-1" aria-label="Scroll TV shows left">‹</button><button type="button" class="btn btn-sm btn-primary" data-dir="1" aria-label="Scroll TV shows right">›</button></div></div>
+            <div class="status rail-status" role="status" aria-live="polite"></div>
+            <ul class="list-unstyled rail-track" aria-labelledby="tv-heading"></ul>
+          </div>
+          <div class="rail mt-4" data-rail="web">
+            <div class="rail-head"><h3 class="h5 mb-0" id="web-heading">Streaming</h3>
+              <div class="rail-btns"><button type="button" class="btn btn-sm btn-primary" data-dir="-1" aria-label="Scroll streaming shows left">‹</button><button type="button" class="btn btn-sm btn-primary" data-dir="1" aria-label="Scroll streaming shows right">›</button></div></div>
+            <div class="status rail-status" role="status" aria-live="polite"></div>
+            <ul class="list-unstyled rail-track" aria-labelledby="web-heading"></ul>
+          </div>
+        </section>
 
-      <div class="rail" data-rail="tv">
-        <div class="rail-head"><h3 class="h5 mb-0" id="tv-heading">On TV</h3>
-          <div class="rail-btns"><button type="button" class="btn btn-sm btn-primary" data-dir="-1" aria-label="Scroll TV shows left">‹</button><button type="button" class="btn btn-sm btn-primary" data-dir="1" aria-label="Scroll TV shows right">›</button></div></div>
-        <div class="status rail-status" role="status" aria-live="polite"></div>
-        <ul class="list-unstyled rail-track" aria-labelledby="tv-heading"></ul>
-      </div>
-      <div class="rail mt-4" data-rail="web">
-        <div class="rail-head"><h3 class="h5 mb-0" id="web-heading">Streaming</h3>
-          <div class="rail-btns"><button type="button" class="btn btn-sm btn-primary" data-dir="-1" aria-label="Scroll streaming shows left">‹</button><button type="button" class="btn btn-sm btn-primary" data-dir="1" aria-label="Scroll streaming shows right">›</button></div></div>
-        <div class="status rail-status" role="status" aria-live="polite"></div>
-        <ul class="list-unstyled rail-track" aria-labelledby="web-heading"></ul>
-      </div>
-    </section>
-
-    <section id="cast-section" aria-labelledby="cast-heading" class="mb-4" hidden>
+        <section id="cast-section" aria-labelledby="cast-heading" class="mb-4" hidden>
       <h2 id="cast-heading" class="h4">Pick a cast member</h2>
       <div id="cast-status" class="status" role="status" aria-live="polite"></div>
       <ul id="cast-list" class="list-unstyled cast-grid" aria-label="Cast members"></ul>
@@ -125,8 +143,61 @@
     </section>
   </main>
 
+      <aside class="col-xl-3" aria-label="Sidebar">
+        <div class="sidebar">
+          <section class="side-card" id="trending-actors" aria-labelledby="ta-h">
+            <h2 id="ta-h" class="h5">Trending actors</h2>
+            <p class="small text-body-secondary">Leads of today’s top-rated shows. Select one to see their other work.</p>
+            <div id="actors-status" class="status" role="status" aria-live="polite"></div>
+            <ul id="actors-list" class="list-unstyled mb-0"></ul>
+          </section>
+          <section class="side-card" id="top-rated" aria-labelledby="tr-h">
+            <h2 id="tr-h" class="h5">Top rated today</h2>
+            <ol id="top-list" class="list-unstyled mb-0"></ol>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+
   <footer class="site-footer">
-    <div class="container"><p class="mb-0">Powered by <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze</a>. Show and cast data provided by TVmaze.</p></div>
+    <div class="container-xl">
+      <div class="row g-4 footer-main">
+        <div class="col-md-6 col-lg-4">
+          <a class="brand mb-2" href="#top">
+            <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#f59e0b"/><circle cx="16" cy="16" r="3.2" fill="#0b1f3a"/><circle cx="16" cy="7.5" r="3" fill="#0b1f3a"/><circle cx="16" cy="24.5" r="3" fill="#0b1f3a"/><circle cx="7.5" cy="16" r="3" fill="#0b1f3a"/><circle cx="24.5" cy="16" r="3" fill="#0b1f3a"/></svg>
+            CastTrail
+          </a>
+          <p class="footer-text">Follow your favorite actors from show to show and find what to watch next.</p>
+        </div>
+        <nav class="col-6 col-md-3 col-lg-2" aria-label="Explore">
+          <h2 class="footer-h">Explore</h2>
+          <ul class="list-unstyled footer-links">
+            <li><a href="#top">Search shows</a></li>
+            <li><a href="#whats-on">What’s on</a></li>
+            <li><a href="#trending-actors">Trending actors</a></li>
+            <li><a href="#top-rated">Top rated today</a></li>
+          </ul>
+        </nav>
+        <nav class="col-6 col-md-3 col-lg-3" aria-label="Data and credits">
+          <h2 class="footer-h">Data &amp; credits</h2>
+          <ul class="list-unstyled footer-links">
+            <li><a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a></li>
+            <li><a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze API docs</a></li>
+            <li><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0 license</a></li>
+          </ul>
+        </nav>
+        <div class="col-lg-3">
+          <h2 class="footer-h">About</h2>
+          <p class="footer-text mb-0">A student project for CS318 Dynamic Websites &amp; Applications, built with HTML, CSS, JavaScript and Bootstrap.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p class="mb-0">&copy; 2026 CastTrail. Show, cast and schedule data provided by <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze</a>.</p>
+        <a href="#top" class="back-top">Back to top ↑</a>
+      </div>
+    </div>
   </footer>
   <script src="js/app.js"></script>
 </body>

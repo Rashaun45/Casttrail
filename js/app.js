@@ -219,7 +219,7 @@ els.genre.addEventListener("change", () => { state.genre = els.genre.value; upda
 els.sort.addEventListener("change", () => { state.sort = els.sort.value; update(); });
 window.addEventListener("resize", () => { if (state.credits.length && !els.credBody.hidden) drawChart(genreCounts()); });
 
-// ================= Homepage: schedule carousels =================
+// ================= Homepage =================
 const railEls = {};
 document.querySelectorAll(".rail").forEach((r) => {
   railEls[r.dataset.rail] = { status: r.querySelector(".rail-status"), track: r.querySelector(".rail-track"), heading: r.querySelector("h3") };
@@ -228,15 +228,34 @@ document.querySelectorAll(".rail").forEach((r) => {
     t.scrollBy({ left: Number(b.dataset.dir) * t.clientWidth * 0.8, behavior: smooth ? "smooth" : "auto" });
   }));
 });
-const home = { date: "", country: "US", genre: "all", items: { tv: [], web: [] }, req: { tv: 0, web: 0 } };
-const dateEl = $("date-input"), countryEl = $("country-select"), chipsEl = $("genre-chips");
+const home = { date: "", country: "US", genre: "all", items: { tv: [], web: [] }, req: { tv: 0, web: 0, side: 0 }, timer: null };
+const countryEl = $("country-select"), chipsEl = $("genre-chips"), daysEl = $("day-pills");
 
 const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const prettyDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" }); };
-function shiftDay(n) { const [y, m, d] = home.date.split("-").map(Number); setDate(isoDate(new Date(y, m - 1, d + n))); }
-function setDate(iso) { home.date = iso; dateEl.value = iso; loadRails(); }
-function time12(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; }
+const prettyDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }); };
+const time12 = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
+const rating = (s) => (s.rating && s.rating.average) || 0;
 
+// day pills
+function buildDays() {
+  const t = new Date();
+  daysEl.textContent = "";
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), iso = isoDate(d);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "day-pill"; b.dataset.date = iso;
+    b.textContent = i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    b.addEventListener("click", () => setDate(iso));
+    daysEl.appendChild(b);
+  }
+}
+function setDate(iso) {
+  home.date = iso;
+  daysEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.date === iso)));
+  loadRails();
+}
+
+// schedule rails
 async function loadRail(key) {
   const id = ++home.req[key], r = railEls[key];
   const path = key === "tv" ? `/schedule?country=${home.country}&date=${home.date}` : `/schedule/web?date=${home.date}&country=${home.country}`;
@@ -248,36 +267,34 @@ async function loadRail(key) {
     const seen = new Set(), items = [];
     data.forEach((ep) => {
       const show = ep.show || (ep._embedded && ep._embedded.show);
-      if (!show || seen.has(show.id)) return; // one card per show
+      if (!show || seen.has(show.id)) return;
       seen.add(show.id); items.push({ show, ep });
     });
     items.sort((a, b) => (a.ep.airtime || "99").localeCompare(b.ep.airtime || "99"));
     home.items[key] = items;
-    renderRail(key);
-    buildChips();
+    renderRail(key); buildChips(); queueFeatured();
   } catch (err) {
     if (id !== home.req[key]) return;
     home.items[key] = [];
     setStatus(r.status, `Could not load the schedule. ${errMsg(err)}`, { error: true, retry: () => loadRail(key) });
+    queueFeatured();
   }
 }
 function renderRail(key) {
-  const r = railEls[key], all = home.items[key];
+  const r = railEls[key], all = home.items[key], nice = prettyDate(home.date);
   const list = all.filter(({ show }) => home.genre === "all" || (show.genres || []).includes(home.genre));
   r.track.textContent = "";
-  const nice = prettyDate(home.date);
   r.heading.textContent = `${key === "tv" ? "On TV" : "Streaming"} · ${nice}`;
   if (!all.length) { setStatus(r.status, `No ${key === "tv" ? "TV" : "streaming"} listings found for ${nice}.`); return; }
-  if (!list.length) { setStatus(r.status, `No ${home.genre} shows on this day. Choose another genre or date.`); return; }
+  if (!list.length) { setStatus(r.status, `No ${home.genre} shows on this day. Choose another genre or day.`); return; }
   setStatus(r.status, `${list.length} show${list.length === 1 ? "" : "s"}.`);
   list.forEach(({ show, ep }) => {
-    const li = document.createElement("li"), b = document.createElement("button");
-    b.type = "button"; b.className = "rail-card";
-    const body = document.createElement("span"); body.className = "body d-block";
+    const li = document.createElement("li"), b = document.createElement("button"), body = document.createElement("span");
+    b.type = "button"; b.className = "rail-card"; body.className = "body d-block";
     const net = (show.network && show.network.name) || (show.webChannel && show.webChannel.name) || "";
-    const bits = [ep.season ? `S${ep.season}E${ep.number || "?"}` : "", time12(ep.airtime), net].filter(Boolean).join(" • ");
+    const bits = [ep.season ? `S${ep.season}E${ep.number || "?"}` : "", time12(ep.airtime), net, rating(show) ? `★ ${rating(show)}` : ""].filter(Boolean).join(" • ");
     body.append(textSpan("t", show.name), textSpan("m", bits || "Details unavailable"));
-    b.append(img(show.image && show.image.medium, ""), body);
+    b.append(img(show.image && show.image.medium), body);
     b.setAttribute("aria-label", `${show.name}. ${bits}. Open cast.`);
     b.addEventListener("click", () => selectShow(show));
     li.appendChild(b); r.track.appendChild(li);
@@ -299,9 +316,68 @@ function buildChips() {
 }
 function loadRails() { loadRail("tv"); loadRail("web"); }
 
-dateEl.addEventListener("change", () => { if (dateEl.value) setDate(dateEl.value); });
+// featured: hero cards, top-rated list, trending actors (all derived from the schedule data)
+function queueFeatured() { clearTimeout(home.timer); home.timer = setTimeout(buildFeatured, 300); }
+function buildFeatured() {
+  const m = new Map();
+  [...home.items.tv, ...home.items.web].forEach(({ show }) => { if (rating(show)) m.set(show.id, show); });
+  const rated = [...m.values()].sort((a, b) => rating(b) - rating(a));
+
+  const hero = $("hero-cards"); hero.textContent = "";
+  rated.filter((s) => s.image).slice(0, 3).forEach((show) => {
+    const li = document.createElement("li"), b = document.createElement("button"), txt = document.createElement("span");
+    b.type = "button"; b.className = "hero-card"; txt.className = "txt";
+    txt.append(textSpan("t", show.name), textSpan("small text-warning", `★ ${rating(show)} • ${(show.genres || [])[0] || "Series"}`));
+    b.append(txt, img(show.image.medium));
+    b.setAttribute("aria-label", `${show.name}, rated ${rating(show)}. Open cast.`);
+    b.addEventListener("click", () => selectShow(show));
+    li.appendChild(b); hero.appendChild(li);
+  });
+
+  const top = $("top-list"); top.textContent = "";
+  if (!rated.length) top.appendChild(Object.assign(document.createElement("li"), { textContent: "No rated shows on this day.", className: "small text-body-secondary" }));
+  rated.slice(0, 5).forEach((show, i) => {
+    const li = document.createElement("li"), b = document.createElement("button"), txt = document.createElement("span");
+    b.type = "button"; b.className = "side-item rect";
+    txt.append(textSpan("t", show.name), textSpan("m", `★ ${rating(show)} • ${(show.genres || []).slice(0, 2).join(", ") || "No genre"}`));
+    b.append(textSpan("rank", i + 1), img(show.image && show.image.medium), txt);
+    b.addEventListener("click", () => selectShow(show));
+    li.appendChild(b); top.appendChild(li);
+  });
+  loadTrendingActors(rated.slice(0, 6));
+}
+async function loadTrendingActors(shows) {
+  const id = ++home.req.side, st = $("actors-status"), list = $("actors-list");
+  list.textContent = "";
+  if (!shows.length) { setStatus(st, "No trending actors for this day."); return; }
+  setStatus(st, "Loading actors…", { loading: true });
+  const results = await Promise.allSettled(shows.map((s) => getJson(`/shows/${s.id}/cast`)));
+  if (id !== home.req.side) return;
+  const seen = new Set(), actors = [];
+  results.forEach((r, i) => {
+    if (r.status !== "fulfilled") return;
+    r.value.slice(0, 2).forEach((c) => { if (!seen.has(c.person.id)) { seen.add(c.person.id); actors.push({ person: c.person, show: shows[i] }); } });
+  });
+  if (!actors.length) { setStatus(st, "Could not load actors.", { error: true, retry: () => loadTrendingActors(shows) }); return; }
+  setStatus(st, "");
+  actors.slice(0, 8).forEach(({ person, show }) => {
+    const li = document.createElement("li"), b = document.createElement("button"), txt = document.createElement("span");
+    b.type = "button"; b.className = "side-item";
+    txt.append(textSpan("t", person.name), textSpan("m", `in ${show.name}`));
+    b.append(img(person.image && person.image.medium), txt);
+    b.addEventListener("click", () => { state.show = show; selectPerson(person); }); // show is the context; its own title is excluded from results
+    li.appendChild(b); list.appendChild(li);
+  });
+}
+
+// popular trails (show titles)
+["Succession", "The Bear", "Severance", "Breaking Bad", "The Last of Us", "Better Call Saul"].forEach((t) => {
+  const c = document.createElement("button");
+  c.type = "button"; c.className = "chip"; c.textContent = t;
+  c.addEventListener("click", () => { els.input.value = t; runSearch(t); });
+  $("popular-chips").appendChild(c);
+});
+
 countryEl.addEventListener("change", () => { home.country = countryEl.value; loadRails(); });
-$("day-prev").addEventListener("click", () => shiftDay(-1));
-$("day-next").addEventListener("click", () => shiftDay(1));
-$("day-today").addEventListener("click", () => setDate(isoDate(new Date())));
+buildDays();
 setDate(isoDate(new Date()));
