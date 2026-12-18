@@ -218,3 +218,90 @@ els.form.addEventListener("submit", (e) => {
 els.genre.addEventListener("change", () => { state.genre = els.genre.value; update(); });
 els.sort.addEventListener("change", () => { state.sort = els.sort.value; update(); });
 window.addEventListener("resize", () => { if (state.credits.length && !els.credBody.hidden) drawChart(genreCounts()); });
+
+// ================= Homepage: schedule carousels =================
+const railEls = {};
+document.querySelectorAll(".rail").forEach((r) => {
+  railEls[r.dataset.rail] = { status: r.querySelector(".rail-status"), track: r.querySelector(".rail-track"), heading: r.querySelector("h3") };
+  r.querySelectorAll("[data-dir]").forEach((b) => b.addEventListener("click", () => {
+    const t = railEls[r.dataset.rail].track, smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    t.scrollBy({ left: Number(b.dataset.dir) * t.clientWidth * 0.8, behavior: smooth ? "smooth" : "auto" });
+  }));
+});
+const home = { date: "", country: "US", genre: "all", items: { tv: [], web: [] }, req: { tv: 0, web: 0 } };
+const dateEl = $("date-input"), countryEl = $("country-select"), chipsEl = $("genre-chips");
+
+const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const prettyDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" }); };
+function shiftDay(n) { const [y, m, d] = home.date.split("-").map(Number); setDate(isoDate(new Date(y, m - 1, d + n))); }
+function setDate(iso) { home.date = iso; dateEl.value = iso; loadRails(); }
+function time12(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; }
+
+async function loadRail(key) {
+  const id = ++home.req[key], r = railEls[key];
+  const path = key === "tv" ? `/schedule?country=${home.country}&date=${home.date}` : `/schedule/web?date=${home.date}&country=${home.country}`;
+  r.track.textContent = "";
+  setStatus(r.status, "Loading schedule…", { loading: true });
+  try {
+    const data = await getJson(path);
+    if (id !== home.req[key]) return;
+    const seen = new Set(), items = [];
+    data.forEach((ep) => {
+      const show = ep.show || (ep._embedded && ep._embedded.show);
+      if (!show || seen.has(show.id)) return; // one card per show
+      seen.add(show.id); items.push({ show, ep });
+    });
+    items.sort((a, b) => (a.ep.airtime || "99").localeCompare(b.ep.airtime || "99"));
+    home.items[key] = items;
+    renderRail(key);
+    buildChips();
+  } catch (err) {
+    if (id !== home.req[key]) return;
+    home.items[key] = [];
+    setStatus(r.status, `Could not load the schedule. ${errMsg(err)}`, { error: true, retry: () => loadRail(key) });
+  }
+}
+function renderRail(key) {
+  const r = railEls[key], all = home.items[key];
+  const list = all.filter(({ show }) => home.genre === "all" || (show.genres || []).includes(home.genre));
+  r.track.textContent = "";
+  const nice = prettyDate(home.date);
+  r.heading.textContent = `${key === "tv" ? "On TV" : "Streaming"} · ${nice}`;
+  if (!all.length) { setStatus(r.status, `No ${key === "tv" ? "TV" : "streaming"} listings found for ${nice}.`); return; }
+  if (!list.length) { setStatus(r.status, `No ${home.genre} shows on this day. Choose another genre or date.`); return; }
+  setStatus(r.status, `${list.length} show${list.length === 1 ? "" : "s"}.`);
+  list.forEach(({ show, ep }) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button"; b.className = "rail-card";
+    const body = document.createElement("span"); body.className = "body d-block";
+    const net = (show.network && show.network.name) || (show.webChannel && show.webChannel.name) || "";
+    const bits = [ep.season ? `S${ep.season}E${ep.number || "?"}` : "", time12(ep.airtime), net].filter(Boolean).join(" • ");
+    body.append(textSpan("t", show.name), textSpan("m", bits || "Details unavailable"));
+    b.append(img(show.image && show.image.medium, ""), body);
+    b.setAttribute("aria-label", `${show.name}. ${bits}. Open cast.`);
+    b.addEventListener("click", () => selectShow(show));
+    li.appendChild(b); r.track.appendChild(li);
+  });
+}
+function buildChips() {
+  const counts = new Map();
+  [...home.items.tv, ...home.items.web].forEach(({ show }) => (show.genres || []).forEach((g) => counts.set(g, (counts.get(g) || 0) + 1)));
+  const genres = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e[0]);
+  if (home.genre !== "all" && !genres.includes(home.genre)) home.genre = "all";
+  chipsEl.textContent = "";
+  ["all", ...genres].forEach((g) => {
+    const c = document.createElement("button");
+    c.type = "button"; c.className = "chip"; c.textContent = g === "all" ? "All" : g;
+    c.setAttribute("aria-pressed", String(home.genre === g));
+    c.addEventListener("click", () => { home.genre = g; buildChips(); renderRail("tv"); renderRail("web"); });
+    chipsEl.appendChild(c);
+  });
+}
+function loadRails() { loadRail("tv"); loadRail("web"); }
+
+dateEl.addEventListener("change", () => { if (dateEl.value) setDate(dateEl.value); });
+countryEl.addEventListener("change", () => { home.country = countryEl.value; loadRails(); });
+$("day-prev").addEventListener("click", () => shiftDay(-1));
+$("day-next").addEventListener("click", () => shiftDay(1));
+$("day-today").addEventListener("click", () => setDate(isoDate(new Date())));
+setDate(isoDate(new Date()));

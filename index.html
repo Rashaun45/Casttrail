@@ -13,35 +13,76 @@
 </head>
 <body>
   <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
-  <header class="site-header">
-    <div class="container">
+  <header class="hero">
+    <div class="container hero-inner">
+      <p class="hero-kicker mb-2">Follow the cast. Find your next watch.</p>
       <h1 class="site-title">CastTrail</h1>
-      <p class="site-tagline mb-0">For viewers who loved a show and want to follow their favourite actors to what to watch next.</p>
+      <p class="site-tagline">For viewers who loved a show and want to follow their favourite actors to what to watch next.</p>
+      <form id="search-form" class="hero-search row g-2" role="search" novalidate>
+        <div class="col-12 col-sm">
+          <label for="search-input" class="visually-hidden">Show title</label>
+          <input type="search" id="search-input" class="form-control form-control-lg" placeholder="Search a show, e.g. Breaking Bad" autocomplete="off" required>
+        </div>
+        <div class="col-12 col-sm-auto"><button type="submit" class="btn btn-warning btn-lg w-100">Search shows</button></div>
+      </form>
     </div>
   </header>
 
   <main id="main" class="container py-4">
     <section aria-labelledby="search-heading" class="mb-4">
-      <h2 id="search-heading" class="h4">1. Start with a show you like</h2>
-      <form id="search-form" class="row g-2 align-items-end" role="search" novalidate>
-        <div class="col-12 col-sm">
-          <label for="search-input" class="form-label">Show title</label>
-          <input type="search" id="search-input" class="form-control" placeholder="e.g. Breaking Bad" autocomplete="off" required>
-        </div>
-        <div class="col-12 col-sm-auto"><button type="submit" class="btn btn-primary w-100">Search shows</button></div>
-      </form>
-      <div id="search-status" class="status mt-3" role="status" aria-live="polite"></div>
+      <h2 id="search-heading" class="visually-hidden">Search results</h2>
+      <div id="search-status" class="status" role="status" aria-live="polite"></div>
       <ul id="results" class="list-unstyled results-grid mt-2" aria-label="Search results"></ul>
     </section>
 
+    <section aria-labelledby="discover-heading" class="mb-5">
+      <h2 id="discover-heading" class="h3">What’s on</h2>
+      <p class="text-body-secondary">Pick a day and pick any show to jump to its cast.</p>
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+          <label for="date-input" class="form-label">Date</label>
+          <input type="date" id="date-input" class="form-control">
+        </div>
+        <div class="col-auto">
+          <label for="country-select" class="form-label">Country</label>
+          <select id="country-select" class="form-select">
+            <option value="US">United States</option><option value="GB">United Kingdom</option>
+            <option value="CA">Canada</option><option value="AU">Australia</option>
+          </select>
+        </div>
+        <div class="col-auto btn-group" role="group" aria-label="Change day">
+          <button type="button" id="day-prev" class="btn btn-outline-primary">← Previous day</button>
+          <button type="button" id="day-today" class="btn btn-outline-primary">Today</button>
+          <button type="button" id="day-next" class="btn btn-outline-primary">Next day →</button>
+        </div>
+      </div>
+      <div class="mb-3">
+        <span id="chip-label" class="form-label d-block mb-1">Filter by genre</span>
+        <div id="genre-chips" class="chips" role="group" aria-labelledby="chip-label"></div>
+      </div>
+
+      <div class="rail" data-rail="tv">
+        <div class="rail-head"><h3 class="h5 mb-0" id="tv-heading">On TV</h3>
+          <div class="rail-btns"><button type="button" class="btn btn-sm btn-primary" data-dir="-1" aria-label="Scroll TV shows left">‹</button><button type="button" class="btn btn-sm btn-primary" data-dir="1" aria-label="Scroll TV shows right">›</button></div></div>
+        <div class="status rail-status" role="status" aria-live="polite"></div>
+        <ul class="list-unstyled rail-track" aria-labelledby="tv-heading"></ul>
+      </div>
+      <div class="rail mt-4" data-rail="web">
+        <div class="rail-head"><h3 class="h5 mb-0" id="web-heading">Streaming</h3>
+          <div class="rail-btns"><button type="button" class="btn btn-sm btn-primary" data-dir="-1" aria-label="Scroll streaming shows left">‹</button><button type="button" class="btn btn-sm btn-primary" data-dir="1" aria-label="Scroll streaming shows right">›</button></div></div>
+        <div class="status rail-status" role="status" aria-live="polite"></div>
+        <ul class="list-unstyled rail-track" aria-labelledby="web-heading"></ul>
+      </div>
+    </section>
+
     <section id="cast-section" aria-labelledby="cast-heading" class="mb-4" hidden>
-      <h2 id="cast-heading" class="h4">2. Pick a cast member</h2>
+      <h2 id="cast-heading" class="h4">Pick a cast member</h2>
       <div id="cast-status" class="status" role="status" aria-live="polite"></div>
       <ul id="cast-list" class="list-unstyled cast-grid" aria-label="Cast members"></ul>
     </section>
 
     <section id="credits-section" aria-labelledby="credits-heading" hidden>
-      <h2 id="credits-heading" class="h4">3. Shows to discover</h2>
+      <h2 id="credits-heading" class="h4">Shows to discover</h2>
       <div id="credits-status" class="status" role="status" aria-live="polite"></div>
       <div id="credits-body" hidden>
         <div class="plan-summary mb-3" aria-live="polite">
